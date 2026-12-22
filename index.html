@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123540"><title>Sharp 1682 & Mason 1690 — Les deux routes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 30%,#31505a,#101b20 65%,#070b0e);color:#f0e2c2;font:16px Georgia,serif}main{width:min(580px,100%);padding:36px 28px;text-align:center;background:#efe2c2;color:#2a1a0e;border:8px double #9b783d;box-shadow:0 20px 70px #000b}h1{font-size:clamp(25px,5vw,38px);font-weight:normal;margin:0 0 12px}p{line-height:1.55}.track{height:7px;background:#c7b48a;margin:22px 0 10px}.bar{height:100%;width:0;background:#9e2219;transition:width .2s}.small{font-size:13px;color:#6f5a40}
+</style></head><body><main><h1>Sharp 1682 &amp; Mason 1690</h1><p>Les deux routes — journal de bord et carte marine</p><p id="status">Préparation de la carte…</p><div class="track"><div class="bar" id="bar"></div></div><div class="small" id="detail">Restauration des données et des tuiles cartographiques</div></main>
+<script>
+(async()=>{
+ const status=document.getElementById('status'),detail=document.getElementById('detail'),bar=document.getElementById('bar');
+ const say=(s,d,p)=>{status.textContent=s;detail.textContent=d;bar.style.width=p+'%'};
+ try{
+  if(!('serviceWorker'in navigator)||!('caches'in window))throw Error('Navigateur incompatible avec le lecteur.');
+  await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller){say('Activation du lecteur…','Préparation du cache local.',5);await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,4500)});if(!navigator.serviceWorker.controller){location.reload();return}}
+  if(!window.JSZip)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>no(Error('Chargement du moteur ZIP impossible.'));document.head.appendChild(s)});
+  const url="./Sharp%201682%20et%20Mason%201690%20_%20les%20deux%20routes.zip";
+  say('Chargement de l’archive…','Récupération du paquet original.',8);
+  const res=await fetch(url);if(!res.ok)throw Error('Archive ZIP introuvable ('+res.status+').');
+  const zip=await JSZip.loadAsync(await res.arrayBuffer()),files=Object.values(zip.files).filter(f=>!f.dir),cache=await caches.open('sharp-mason-assets-v1');
+  let n=0;
+  for(const f of files){const blob=await f.async('blob');const ext=f.name.split('.').pop().toLowerCase();const mime=({html:'text/html; charset=utf-8',json:'application/json',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',webp:'image/webp',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',svg:'image/svg+xml'})[ext]||'application/octet-stream';const path=f.name.split('/').map(encodeURIComponent).join('/');await cache.put(new Request(new URL(path,location.href)),new Response(blob,{headers:{'Content-Type':mime,'Cache-Control':'public,max-age=31536000'}}));n++;say('Reconstitution de la carte…',n+' / '+files.length+' fichiers restaurés',8+Math.round(n/files.length*82))}
+  const html=await zip.file('index.html').async('text');say('Ouverture du journal de bord…','Carte et routes prêtes.',100);document.open();document.write(html);document.close();
+ }catch(e){say('Erreur de chargement',e.message+' Recharge la page après avoir vérifié que le ZIP est présent dans le dépôt.',0);console.error(e)}
+})();
+</script></body></html>
